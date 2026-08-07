@@ -65,11 +65,59 @@ MD_get_local_file_info/
 ├── md_date_filter.py           # Main program source
 ├── note.md                     # Dev notes
 ├── dist/
-│   └── MD文件日期筛选器v1.1.exe   # Packaged executable
+│   └── MD文件日期筛选器v1.exe    # Packaged executable
 ├── build/                      # PyInstaller intermediate files
 ├── README.md                   # Chinese README
 └── README_EN.md                # English README (this file)
 ```
+
+## 💡 Use Case: Writing a Work Diary
+
+At the end of each workday, use this tool to quickly find all `.md` files created or modified today, then feed the results into an LLM to auto-generate a structured work diary.
+
+### Step-by-step
+
+**1. Launch the tool** → Check your working directories (e.g. `C:\work\project_1`), set the date to today, click "✓ 确定"
+
+**2. Sample output from the tool:**
+
+```
+Found 12 file(s) (Birth or Modify = 2026-08-06):
+
+============================================================
+📁 Source: C:\work\project_1\1_Knowledge_Base
+============================================================
+
+[001] C:\work\project_1\1_Knowledge_Base\Git常用命令.md
+  ▶ Modify : 2026-08-06 14:30:52
+
+[002] C:\work\project_1\1_Knowledge_Base\Docker网络原理.md
+  ▶ Birth   : 2026-08-06 10:15:33
+
+============================================================
+📁 Source: C:\work\project_1\2_task
+============================================================
+
+[003] C:\work\project_1\2_task\3_task_3\方案设计.md
+  ▶ Modify : 2026-08-06 16:42:08
+...
+```
+
+**3. Copy all output** (Ctrl+A → Ctrl+C)
+
+**4. Paste into an LLM chat, along with this prompt:**
+
+```
+This is my work log for today (2026-08-06).
+Write a structured work diary for me (start with a 2-3 sentence summary).
+Save it as a markdown file under C:\0_day_task
+```
+
+> 💡 Paste the output from step 2 below this prompt. The LLM will infer your day's work from the file list and generate a structured diary.
+
+**5. LLM generates** → a complete work diary with a summary and categorized chapters, saved to your target directory.
+
+---
 
 ## 📝 Tech Stack
 
