@@ -14,13 +14,13 @@ A lightweight Windows desktop tool for recursively scanning `.md` files across m
 
 ## 🖼️ Screenshot
 
-![screenshot](screenshot.png)
+![screenshot](readme_image/show_case.png)
 
 ## 📦 Quick Start
 
 ### Option 1: Run the EXE (Recommended)
 
-Download `MD文件日期筛选器v1.exe` from the [Releases](https://github.com/yourname/MD_get_local_file_info/releases) page, double-click to run.
+Download the latest EXE from the [Releases](https://github.com/LNNAIC/MD_File_Date_Filter/releases) page, double-click to run.
 
 ### Option 2: Run from Source
 
@@ -65,7 +65,7 @@ MD_get_local_file_info/
 ├── md_date_filter.py           # Main program source
 ├── note.md                     # Dev notes
 ├── dist/
-│   └── MD文件日期筛选器v1.exe    # Packaged executable
+│   └── MD文件日期筛选器v1.1.exe   # Packaged executable
 ├── build/                      # PyInstaller intermediate files
 ├── README.md                   # Chinese README
 └── README_EN.md                # English README (this file)

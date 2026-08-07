@@ -14,13 +14,13 @@
 
 ## 🖼️ 界面预览
 
-![screenshot](screenshot.png)
+![screenshot](readme_image/show_case.png)
 
 ## 📦 快速开始
 
 ### 方式一：直接运行 EXE（推荐）
 
-从 [Releases](https://github.com/yourname/MD_get_local_file_info/releases) 页面下载 `MD文件日期筛选器v1.exe`，双击运行即可。
+从 [Releases](https://github.com/LNNAIC/MD_File_Date_Filter/releases) 页面下载最新版 EXE，双击运行即可。
 
 ### 方式二：从源码运行
 
@@ -65,7 +65,7 @@ MD_get_local_file_info/
 ├── md_date_filter.py        # 主程序源码
 ├── note.md                  # 开发备忘
 ├── dist/
-│   └── MD文件日期筛选器v1.exe  # 打包后的可执行文件
+│   └── MD文件日期筛选器v1.1.exe  # 打包后的可执行文件
 ├── build/                   # PyInstaller 构建中间文件
 └── README.md
 ```
