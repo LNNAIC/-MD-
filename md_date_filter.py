@@ -5,8 +5,9 @@
 """
 
 import json
+import re
 import sys
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from pathlib import Path
 
 from PySide6.QtWidgets import (
@@ -29,6 +30,17 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QDate, QTimer, QThread, Signal
 from PySide6.QtGui import QFont, QTextCursor, QGuiApplication
+
+
+def default_prompt_template() -> str:
+    """工作日记提示词模板，日期用 {date} 占位符，渲染时替换成当前筛选日期。"""
+    return (
+        "这个是 （{date}）的工作记录 （不用写周几）\n"
+        "帮我写一个工作日记 （最上面包括一个两三句话的总结）\n"
+        "md\n"
+        "放在C:\\0_day_task   \n"
+        " 工作日记_{date}.md"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -144,7 +156,10 @@ class PromptDialog(QDialog):
         self.editor = QPlainTextEdit()
         self.editor.setFont(QFont("Consolas", 10))
         self.editor.setPlaceholderText("在此输入提示词…")
-        self.editor.setPlainText(saved_text if saved_text else self._default_prompt())
+        template = saved_text if saved_text else self._default_prompt()
+        self.editor.setPlainText(
+            template.replace("{date}", self._filter_date.isoformat())
+        )
         layout.addWidget(self.editor, 1)
 
         # 勾选开关：将提示词显示到主窗口结果区
@@ -172,14 +187,8 @@ class PromptDialog(QDialog):
         layout.addLayout(btn_layout)
 
     def _default_prompt(self) -> str:
-        date_str = self._filter_date.isoformat()
-        return (
-            f"这个是 （{date_str}）的工作记录 （不用写周几）\n"
-            f"帮我写一个工作日记 （最上面包括一个两三句话的总结）\n"
-            f"md\n"
-            f"放在C:\\0_day_task   \n"
-            f" 工作日记_{date_str}.md"
-        )
+        # 日期用 {date} 占位符，渲染时再替换成当前筛选日期，避免日期被写死
+        return default_prompt_template()
 
     def _copy_to_clipboard(self) -> None:
         text = self.editor.toPlainText()
@@ -195,7 +204,10 @@ class PromptDialog(QDialog):
         ))
 
     def prompt_text(self) -> str:
-        return self.editor.toPlainText()
+        # 保存时把渲染出的日期还原成 {date} 占位符，下次打开可跟随新的筛选日期
+        return self.editor.toPlainText().replace(
+            self._filter_date.isoformat(), "{date}"
+        )
 
     def show_in_results(self) -> bool:
         return self.show_checkbox.isChecked()
@@ -291,12 +303,22 @@ class MdDateFilterWindow(QMainWindow):
 
         date_layout.addWidget(QLabel("筛选日期："))
 
+        self.prev_day_btn = QPushButton("−1 天")
+        self.prev_day_btn.setToolTip("日期减一天")
+        self.prev_day_btn.clicked.connect(lambda: self._shift_day(-1))
+        date_layout.addWidget(self.prev_day_btn)
+
         self.date_edit = QLineEdit(self._filter_date.isoformat())
         self.date_edit.setFixedWidth(120)
         self.date_edit.setAlignment(Qt.AlignCenter)
         self.date_edit.setFont(QFont("Consolas", 10))
         self.date_edit.returnPressed.connect(self._apply_date)
         date_layout.addWidget(self.date_edit)
+
+        self.next_day_btn = QPushButton("+1 天")
+        self.next_day_btn.setToolTip("日期加一天")
+        self.next_day_btn.clicked.connect(lambda: self._shift_day(1))
+        date_layout.addWidget(self.next_day_btn)
 
         self.calendar_btn = QPushButton("📅")
         self.calendar_btn.setFixedWidth(35)
@@ -361,6 +383,16 @@ class MdDateFilterWindow(QMainWindow):
         self._filter_date = date.today()
         self.date_edit.setText(self._filter_date.isoformat())
 
+    def _shift_day(self, delta: int) -> None:
+        """将筛选日期前后移动 delta 天。"""
+        self._filter_date = self._filter_date + timedelta(days=delta)
+        self.date_edit.setText(self._filter_date.isoformat())
+
+    def _effective_prompt(self) -> str:
+        """返回渲染后的提示词：为空时用默认模板，并把 {date} 替换成当前筛选日期。"""
+        template = self._prompt_text or default_prompt_template()
+        return template.replace("{date}", self._filter_date.isoformat())
+
     def _open_prompt_dialog(self) -> None:
         """打开提示词编辑弹窗。"""
         dlg = PromptDialog(self, self._filter_date,
@@ -373,11 +405,12 @@ class MdDateFilterWindow(QMainWindow):
             self._save_config()
 
             if dlg.show_in_results():
+                rendered = self._effective_prompt()
                 current = self.text_area.toPlainText()
                 if current:
-                    self.text_area.setPlainText(current + "\n\n" + dlg.prompt_text())
+                    self.text_area.setPlainText(current + "\n\n" + rendered)
                 else:
-                    self.text_area.setPlainText(dlg.prompt_text())
+                    self.text_area.setPlainText(rendered)
                 self.text_area.moveCursor(QTextCursor.Start)
                 self.count_label.setText("提示词")
 
@@ -464,6 +497,10 @@ class MdDateFilterWindow(QMainWindow):
         self._prompt_text = data.get("prompt_text", "")
         self._prompt_show_in_results = bool(data.get("prompt_show_in_results", False))
 
+        # 兼容旧版：旧提示词把日期写死、不含 {date} 占位符，把日期换成占位符
+        if self._prompt_text and "{date}" not in self._prompt_text:
+            self._prompt_text = re.sub(r"\d{4}-\d{2}-\d{2}", "{date}", self._prompt_text)
+
     # ------------------------------------------------------------------
     # 扫描 & 显示
     # ------------------------------------------------------------------
@@ -515,9 +552,10 @@ class MdDateFilterWindow(QMainWindow):
         self._display_result(results)
 
         # 勾选了提示词追加 → 拼到扫描结果后面
-        if self._prompt_show_in_results and self._prompt_text:
+        if self._prompt_show_in_results:
+            rendered = self._effective_prompt()
             current = self.text_area.toPlainText()
-            self.text_area.setPlainText(current + "\n\n" + self._prompt_text)
+            self.text_area.setPlainText(current + "\n\n" + rendered)
             self.text_area.moveCursor(QTextCursor.Start)
 
         # 保存当前配置
